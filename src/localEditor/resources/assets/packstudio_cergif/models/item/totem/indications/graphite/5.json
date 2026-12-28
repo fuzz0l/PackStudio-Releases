@@ -1,0 +1,1 @@
+{"parent": "minecraft:item/generated", "textures": {"layer0": "packstudio_cergif:item/totem/indications/graphite/5"}, "display": {"firstperson_righthand": {"rotation": [0, -90, 25], "translation": [1.13, 2, 1.13], "scale": [0.4, 0.4, 0.4]}, "firstperson_lefthand": {"rotation": [0, 90, -25], "translation": [1.13, 2, 1.13], "scale": [0.4, 0.4, 0.4]}}}

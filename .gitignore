@@ -1,0 +1,11 @@
+/build/
+/.gradle/
+/run/
+/run-*/
+*.log
+__pycache__/
+*.pfx
+*.pem
+*.pk8
+*.jks
+*.keystore

@@ -1,0 +1,10 @@
+{
+  "required": true,
+  "package": "local.textures.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "StateAccess", "LayerAccess", "ItemResolverMixin", "EquipmentMixin",
+    "OutlineMixin", "SoundMixin", "TridentHand", "TridentThrown", "FontMixin", "HudMixin", "AtlasMixin", "AnimationMixin", "SkyMixin", "FluidMixin", "GrassMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}

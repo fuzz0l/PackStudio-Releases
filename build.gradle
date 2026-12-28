@@ -1,0 +1,108 @@
+plugins { id 'java' }
+version=(findProperty('releaseVersion') ?: '1.1.4') + '+1.21.4'
+processResources {
+    inputs.property('modVersion',project.version)
+    filesMatching('fabric.mod.json') { filter { it.replace('1.0.0+1.21.4',project.version.toString()) } }
+}
+base { archivesName = 'PackStudio' }
+sourceSets.main {
+ java.setSrcDirs(['src/localEditor/java'])
+ resources.setSrcDirs(['src/localEditor/resources',layout.buildDirectory.dir('generated/studioResources')])
+}
+def paletteDir = layout.buildDirectory.dir('generated/studioResources/assets/packstudio_cergif')
+def gameJar = new File(gradle.gradleUserHomeDir,'caches/fabric-loom/1.21.4/minecraft-client.jar')
+tasks.register('studioPalettes', JavaExec) {
+    def generator = file('tools/StudioPalettes.java')
+    inputs.files(generator,gameJar)
+    outputs.dir(paletteDir)
+    mainClass = generator.absolutePath
+    jvmArgs '-Dfile.encoding=UTF-8'
+    args gameJar.absolutePath,paletteDir.get().asFile.absolutePath
+}
+processResources.dependsOn studioPalettes
+repositories {
+ maven { url='https://maven.fabricmc.net/' }
+ maven { url='https://libraries.minecraft.net/' }
+ mavenCentral()
+}
+dependencies {
+ compileOnly files(fileTree(new File(gradle.gradleUserHomeDir,'caches/fabric-loom/minecraftMaven')) {
+     include '**/minecraft-merged-intermediary-1.21.4-*.jar'
+     exclude '**/*sources.jar'
+ }.files.sort { it.name }.take(1))
+ compileOnly 'net.fabricmc:fabric-loader:0.16.10'
+ compileOnly 'net.fabricmc:sponge-mixin:0.15.4+mixin.0.8.7'
+ compileOnly 'net.fabricmc.fabric-api:fabric-api:0.119.4+1.21.4'
+ compileOnly fileTree(new File(gradle.gradleUserHomeDir,'caches/modules-2/files-2.1')) {
+ include 'org.joml/joml/**/*.jar','com.mojang/**/*.jar','com.google.guava/guava/**/*.jar','org.lwjgl/lwjgl-glfw/**/*.jar'
+ exclude '**/*sources.jar'
+ }
+}
+compileJava { options.encoding='UTF-8'; options.release=21; options.compilerArgs.add('-proc:none') }
+
+// Optional client-side integration checks. Keep fixtures and saves out of the user's instance.
+// ClientSmoke is a Fabric entry point and must run inside the game, outside JUnit.
+sourceSets {
+    smoke {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+    }
+}
+compileSmokeJava { options.encoding='UTF-8'; options.release=21; options.compilerArgs.add('-proc:none') }
+tasks.register('verifyCatalog', JavaExec) {
+    dependsOn classes, smokeClasses
+    classpath = sourceSets.smoke.output + sourceSets.main.output + sourceSets.main.compileClasspath
+    mainClass = 'local.textures.VerifyCatalog'
+    maxHeapSize = '1G'
+}
+check.dependsOn verifyCatalog
+if (project.hasProperty('smoke')) {
+    tasks.register('smokeJar', Jar) {
+        archiveClassifier = 'smoke'
+        destinationDirectory = layout.buildDirectory.dir('smoke-mod')
+        from sourceSets.smoke.output
+    }
+}
+
+tasks.register('runClient', JavaExec) {
+    dependsOn jar
+    if (project.hasProperty('smoke')) dependsOn 'smokeJar'
+    def cache = new File(gradle.gradleUserHomeDir, 'caches')
+    def loom = new File(cache,'fabric-loom')
+    def game = new File(loom,'1.21.4')
+    def meta = new groovy.json.JsonSlurper().parse(new File(game,'mojang_minecraft_info.json'))
+    def cached = { String coord ->
+        def (group, artifact, ver, classifier) = coord.tokenize(':')
+        def suffix = classifier ? "-${classifier}" : ''
+        def matches = fileTree(new File(cache,"modules-2/files-2.1/$group/$artifact/$ver")) {
+            include "*/${artifact}-${ver}${suffix}.jar"
+        }.files
+        if (matches.size() == 1) {
+            return files(matches)
+        }
+        def dependency = dependencies.create("${coord}@jar")
+        configurations.detachedConfiguration(dependency)
+    }
+    def libs = meta.libraries.collect { it.name }.findAll {
+        !it.startsWith('org.ow2.asm:') && !it.contains('java-objc-bridge') && (!it.contains('natives-') || it.endsWith(':natives-windows'))
+    }
+    libs += ['net.fabricmc:fabric-loader:0.16.10','net.fabricmc:intermediary:1.21.4:v2',
+             'net.fabricmc:sponge-mixin:0.15.4+mixin.0.8.7']
+    libs += ['asm','asm-tree','asm-analysis','asm-util','asm-commons'].collect { "org.ow2.asm:$it:9.7.1".toString() }
+    classpath = files(libs.collect(cached),new File(game,'minecraft-client.jar'))
+    mainClass = 'net.fabricmc.loader.impl.launch.knot.KnotClient'
+    workingDir = file(project.hasProperty('smoke') ? 'build/packstudio-smoke' : gradle.startParameter.projectProperties.containsKey('isolated') ? 'run-check' : project.hasProperty('preview') ? 'run-studio' : 'run')
+    systemProperty 'packstudio.preview', project.hasProperty('preview')
+    if(project.hasProperty('stateSmoke'))systemProperty 'packstudio.stateSmoke',project.property('stateSmoke')
+    args '--width','1320','--height','810'
+    maxHeapSize = '3G'
+    args '--username','Player','--version','1.21.4','--gameDir',workingDir.absolutePath,
+        '--assetsDir',new File(loom,'assets').absolutePath,'--assetIndex','1.21.4-19','--accessToken','0'
+    doFirst {
+        copy {
+            from tasks.jar.archiveFile, cached('net.fabricmc.fabric-api:fabric-api:0.119.4+1.21.4')
+            if (project.hasProperty('smoke')) from tasks.smokeJar.archiveFile
+            into new File(workingDir, 'mods')
+        }
+    }
+}
+apply from: 'release.gradle'

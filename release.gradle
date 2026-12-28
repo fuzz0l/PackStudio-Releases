@@ -1,0 +1,84 @@
+import java.security.*
+import java.security.spec.*
+def digest = { File f ->
+    def md=MessageDigest.getInstance("SHA-256")
+    f.withInputStream { stream -> stream.eachByte(65536){ b,n -> md.update(b,0,n) } }
+    md.digest().encodeHex().toString()
+}
+def feed=(findProperty('feed') ?: 'https://github.com/fuzz0l/PackStudio-Releases/releases/latest/download').toString()
+def keyDir=findProperty('signingKeyDir') ? file(findProperty('signingKeyDir')) : new File(System.getProperty("user.home"),".packstudio-release")
+def keyFile=new File(keyDir,"signing.pk8")
+def pub=new File(keyDir,"public.der")
+def releaseDir=file("build/distribution")
+def core='resourcepacks/packstudio_core'
+tasks.register('assetBundle',Zip){
+    dependsOn processResources
+    archiveFileName='textures.zip'
+    destinationDirectory=releaseDir
+    preserveFileTimestamps=false
+    reproducibleFileOrder=true
+    from(processResources.destinationDir){include 'resourcepacks/**'}
+    into(core){
+        from(processResources.destinationDir){include 'assets/packstudio_cergif/**'; exclude '**/totem/glitchcore/**','**/totem/indications/**'}
+        from('bundle-meta')
+    }
+}
+def configDir=file('build/bundle-info')
+tasks.register('bundleInfo'){
+    dependsOn assetBundle
+    inputs.file(assetBundle.archiveFile)
+    inputs.property('feed',feed)
+    outputs.dir(configDir)
+    outputs.upToDateWhen { false }
+    doLast {
+        keyDir.mkdirs()
+        if(!keyFile.exists()&&!pub.exists()){
+            def kp=KeyPairGenerator.getInstance('Ed25519').generateKeyPair()
+            keyFile.bytes=kp.private.encoded
+            pub.bytes=kp.public.encoded
+        }
+        configDir.mkdirs()
+        new File(configDir,'packstudio-release.properties').text="feed=$feed\npack="+digest(assetBundle.archiveFile.get().asFile)+"\nkey="+pub.bytes.encodeBase64()+"\n"
+    }
+}
+jar {
+    dependsOn bundleInfo
+    exclude 'resourcepacks/**'
+    exclude { e -> !e.directory && e.path.startsWith('assets/packstudio_cergif/') && !e.path.contains('/totem/glitchcore/') && !e.path.contains('/totem/indications/') }
+    from(configDir)
+}
+tasks.register('distribution'){
+    dependsOn jar
+    doLast{
+        def mod=new File(releaseDir,'PackStudio.jar')
+        java.nio.file.Files.copy(jar.archiveFile.get().asFile.toPath(),mod.toPath(),java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        def props=new Properties()
+        props.version=project.version.toString()
+        props.minecraft='1.21.4'
+        props.jar=digest(mod)
+        props.pack=digest(assetBundle.archiveFile.get().asFile)
+        props.notes=file('changes.txt').getText('UTF-8').trim()
+        def out=new ByteArrayOutputStream()
+        props.store(out,null)
+        def signer=Signature.getInstance('Ed25519')
+        signer.initSign(KeyFactory.getInstance('Ed25519').generatePrivate(new PKCS8EncodedKeySpec(keyFile.bytes)))
+        signer.update(out.toByteArray())
+        new File(releaseDir,'latest.txt').text=signer.sign().encodeBase64().toString()+'\n'+out.toByteArray().encodeBase64()
+    }
+}
+build.dependsOn distribution
+runClient {
+    dependsOn distribution
+    doFirst {
+        if(!project.hasProperty('onlineTest')){
+            copy { from assetBundle.archiveFile; into new File(workingDir,'packstudio') }
+        }
+        if(project.hasProperty('testFeed'))systemProperty 'packstudio.testFeed',project.property('testFeed')
+    }
+}
+tasks.register('verifyRelease', JavaExec) {
+    dependsOn distribution, smokeClasses
+    classpath = sourceSets.smoke.output + sourceSets.main.output + sourceSets.main.compileClasspath
+    mainClass = 'local.textures.VerifyRelease'
+}
+check.dependsOn verifyRelease
