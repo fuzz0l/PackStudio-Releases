@@ -3,7 +3,7 @@ plugins {
     id 'fabric-loom' version '1.19.6'
     id 'maven-publish'
 }
-version = '1.15.0+1.21.11'
+version = '1.15.1+1.21.11'
 group = 'local.textures'
 base { archivesName = 'Re-PackStudio' }
 repositories { mavenCentral() }
@@ -24,7 +24,7 @@ processResources {
         exclude 'fabric.mod.json','localtexturestudio.mixins.json','resourcepacks/**'
         exclude { f -> !f.directory && f.path.startsWith('assets/packstudio_cergif/') && !f.path.contains('/totem/glitchcore/') && !f.path.contains('/totem/indications/') }
     }
-    def pack = file('../../build/ports115/textures-1.21.11.zip')
+    def pack = file('../../build/ports151/textures-1.21.11.zip')
     inputs.file(pack)
     from('../../build/bundle-info/packstudio-release.properties') {
         filter { line -> line.startsWith('pack=') ? line + "\nportPack=" + MessageDigest.getInstance('SHA-256').digest(pack.bytes).encodeHex().toString() : line }
@@ -39,7 +39,7 @@ runClient {
     systemProperty 'packstudio.testFeed',project.findProperty('feedTest') ?: ''
     doFirst {
         if (!project.hasProperty('feedTest')) copy {
-            from '../../build/ports115/textures-1.21.11.zip'
+            from '../../build/ports151/textures-1.21.11.zip'
             into 'run/packstudio'
         }
     }

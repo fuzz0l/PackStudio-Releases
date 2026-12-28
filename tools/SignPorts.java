@@ -11,7 +11,7 @@ class SignPorts {
         return HexFormat.of().formatHex(md.digest());
     }
     public static void main(String[] args)throws Exception{
-        var dst=Files.createDirectories(Path.of("build/ports115"));
+        var dst=Files.createDirectories(Path.of("build/ports151"));
         var kp=Path.of(System.getProperty("user.home"),".packstudio-release");
         var key=KeyFactory.getInstance("Ed25519");
         var signer=Signature.getInstance("Ed25519");
@@ -20,7 +20,8 @@ class SignPorts {
         for(String v:args){
             var legacy=hash(Path.of("build/distribution/textures.zip"));
             var pack=hash(dst.resolve("textures-"+v+".zip"));
-            String ver="1.15.0+"+v;
+            if(!legacy.equals(pack))throw new IOException("Incompatible 1.1.4 alias: "+v);
+            String ver="1.15.1+"+v;
             Path built=Path.of("ports",v,"build/libs/Re-PackStudio-"+ver+".jar");
             Path jar=dst.resolve("PackStudio-"+v+".jar");
             try(var z=new ZipFile(built.toFile())){

@@ -13,6 +13,12 @@ def releaseDir=file("build/distribution")
 def core='resourcepacks/packstudio_core'
 tasks.register('assetBundle',Zip){
     dependsOn processResources
+    // Both names used by the 1.1.4 updaters must deliver byte-identical packs.
+    inputs.property('packFormatRange','46-97.1')
+    filteringCharset = 'UTF-8'
+    filesMatching('**/pack.mcmeta') {
+        filter { line -> line.replaceFirst(/"pack_format"\s*:\s*46/, '"pack_format":46,"supported_formats":[46,97],"min_format":[46,0],"max_format":[97,1]') }
+    }
     archiveFileName='textures.zip'
     destinationDirectory=releaseDir
     preserveFileTimestamps=false
@@ -82,3 +88,4 @@ tasks.register('verifyRelease', JavaExec) {
     mainClass = 'local.textures.VerifyRelease'
 }
 check.dependsOn verifyRelease
+
