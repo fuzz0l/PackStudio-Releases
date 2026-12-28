@@ -388,6 +388,25 @@ public final class TextureScreen extends net.minecraft.client.gui.screens.Screen
         if(!choice.original()||LiveTextures.saved(choice.key())!=null)drafts.put(choice.key(),choice);
         else drafts.remove(choice.key());
     }
+    private net.minecraft.client.input.MouseButtonEvent testMouse(double x,double y,int button){
+        return new net.minecraft.client.input.MouseButtonEvent(width*.5+(x-784)*scale,height*.5+(y-476)*scale,
+            new net.minecraft.client.input.MouseButtonInfo(button,0));
+    }
+    void checkMouse(){
+        int left=com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT;
+        var down=testMouse(285,205,left);
+        var moved=testMouse(285,340,left);
+        if(!mouseClicked(down,false)||draggingBar!=1||!mouseDragged(moved,0,135*scale)||scroll<=0
+                ||!mouseReleased(moved)||drag!=null||draggingBar!=0)throw new AssertionError("Scrollbar drag");
+        scroll=0;smoothSide=0;
+        var row=hits.stream().filter(h->h.x==33&&h.w==250).skip(1).findFirst().orElseThrow();
+        int y=row.y+row.h/2;
+        if(mouseClicked(testMouse(125,y,com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT),false))
+            throw new AssertionError("Right click selected category");
+        var click=testMouse(125,y,left);
+        if(!mouseClicked(click,false)||cat!=1||!mouseReleased(click))throw new AssertionError("Category click");
+        System.out.println("MOUSE PASS: category, scroll drag, release, secondary button");
+    }
     void checkCategory(int index){
         cat=index;sub=mat=mode=offset=0;reset();
         var list=Catalog.names(cat,sub);
@@ -1056,7 +1075,7 @@ public final class TextureScreen extends net.minecraft.client.gui.screens.Screen
         TextureEditor.shortcut.setKey(com.mojang.blaze3d.platform.InputConstants.getKey(new net.minecraft.client.input.KeyEvent(key,scan,0)));net.minecraft.client.KeyMapping.resetMapping();minecraft.options.save();binding=false;
     }
     public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice){double x=event.x(),y=event.y();int button=event.button();
-        if(button!=0||scale<=0)return false;
+        if(button!=com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT||scale<=0)return false;
         mx=(int)((x-width*.5)/scale+784);my=(int)((y-height*.5)/scale+476);
         searching=hex=binding=false;
         if(quick&&!inside(mx,my,895,74,269,48)&&!inside(mx,my,1126,22,40,46)){quick=false;return true;}
@@ -1076,7 +1095,7 @@ public final class TextureScreen extends net.minecraft.client.gui.screens.Screen
         return true;
     }
     @Override public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event,double dx,double dy){double x=event.x(),y=event.y();int button=event.button();
-        if(button==0&&drag!=null&&scale>0){
+        if(button==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&drag!=null&&scale>0){
             mx=(int)((x-width*.5)/scale+784);
             my=(int)((y-height*.5)/scale+476);
             drag.run();
@@ -1090,7 +1109,7 @@ public final class TextureScreen extends net.minecraft.client.gui.screens.Screen
         return true;
     }
     public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event){int b=event.button();double x=event.x(),y=event.y();
-        if(b!=0)return false;
+        if(b!=com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT)return false;
         if(drag!=null&&scale>0){
             mx=(int)((x-width*.5)/scale+784);my=(int)((y-height*.5)/scale+476);
             drag.run();

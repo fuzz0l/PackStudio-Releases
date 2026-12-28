@@ -256,16 +256,16 @@ final class Updates {
             if(travel>0)offset=Math.clamp((int)Math.round((y(mouseY)-180-scrollGrab)*(lines.size()-rows())/travel),0,lines.size()-rows());
         }
         @Override public boolean method_25403(double mx,double my,int button,double dx,double dy){
-            if(button!=0||scrollGrab<0)return false;
+            if(button!=org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT||scrollGrab<0)return false;
             scrollTo(my);
             return true;
         }
         @Override public boolean method_25406(double mx,double my,int button){
-            if(button!=0||scrollGrab<0)return false;
+            if(button!=org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT||scrollGrab<0)return false;
             scrollTo(my);scrollGrab=-1;return true;
         }
         @Override public boolean method_25402(double mx,double my,int button){
-            if(button==0&&!busy&&!dismissed&&scale>0){
+            if(button==org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT&&!busy&&!dismissed&&scale>0){
                 if(lines.size()>rows()&&x(mx)>=W-55&&x(mx)<=W-28&&y(my)>=180&&y(my)<180+rows()*35){
                     int thumb=scrollThumb(),top=180+offset*(rows()*35-thumb)/(lines.size()-rows());
                     scrollGrab=y(my)>=top&&y(my)<top+thumb?(int)(y(my)-top):thumb/2;

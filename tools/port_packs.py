@@ -5,7 +5,7 @@ import shutil
 import zipfile
 
 src = Path("build/distribution/textures.zip")
-out = Path("build/ports151")
+out = Path("build/ports152")
 out.mkdir(parents=True, exist_ok=True)
 with zipfile.ZipFile(src) as z:
     if z.testzip() is not None:

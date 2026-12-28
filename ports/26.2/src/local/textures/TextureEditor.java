@@ -47,7 +47,9 @@ public final class TextureEditor implements ClientModInitializer {
             LiveTextures.tick(client);
             if(Boolean.getBoolean("packstudio.portTest") && client.gui.screen() instanceof TextureScreen editor){
                 if(++frames%6==0){
-                    int index=frames/6-1;
+                    if(frames==6){editor.checkCategory(0);return;}
+                    if(frames==12){editor.checkMouse();return;}
+                    int index=frames/6-3;
                     if(index==Catalog.items.length){System.out.println("PORT CHECK PASS");client.stop();return;}
                     if(index<Catalog.items.length)editor.checkCategory(index);
                 }

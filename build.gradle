@@ -1,5 +1,5 @@
 plugins { id 'java' }
-version=(findProperty('releaseVersion') ?: '1.15.1') + '+1.21.4'
+version=(findProperty('releaseVersion') ?: '1.15.2') + '+1.21.4'
 processResources {
     inputs.property('modVersion',project.version)
     filesMatching('fabric.mod.json') { filter { it.replace('1.0.0+1.21.4',project.version.toString()) } }

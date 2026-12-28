@@ -1052,7 +1052,7 @@ public final class TextureScreen extends class_437 {
         TextureEditor.shortcut.method_1422(class_3675.method_15985(key,scan));class_304.method_1426();field_22787.field_1690.method_1640();binding=false;
     }
     public boolean method_25402(double x,double y,int button){
-        if(button!=0||scale<=0)return false;
+        if(button!=org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT||scale<=0)return false;
         mx=(int)((x-field_22789*.5)/scale+784);my=(int)((y-field_22790*.5)/scale+476);
         searching=hex=binding=false;
         if(quick&&!inside(mx,my,895,74,269,48)&&!inside(mx,my,1126,22,40,46)){quick=false;return true;}
@@ -1072,7 +1072,7 @@ public final class TextureScreen extends class_437 {
         return true;
     }
     @Override public boolean method_25403(double x,double y,int button,double dx,double dy){
-        if(button==0&&drag!=null&&scale>0){
+        if(button==org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT&&drag!=null&&scale>0){
             mx=(int)((x-field_22789*.5)/scale+784);
             my=(int)((y-field_22790*.5)/scale+476);
             drag.run();
@@ -1086,7 +1086,7 @@ public final class TextureScreen extends class_437 {
         return true;
     }
     public boolean method_25406(double x,double y,int b){
-        if(b!=0)return false;
+        if(b!=org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT)return false;
         if(drag!=null&&scale>0){
             mx=(int)((x-field_22789*.5)/scale+784);my=(int)((y-field_22790*.5)/scale+476);
             drag.run();
