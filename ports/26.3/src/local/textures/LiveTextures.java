@@ -223,6 +223,7 @@ public final class LiveTextures {
         access.packstudio$size(1);
         first.setQuads(net.minecraft.client.resources.model.geometry.ItemQuads.EMPTY);
         first.setupSpecialModel(mesh,mesh);
+        state.appendModelIdentityElement(mesh);
         if(foil()&&stack.hasFoil())first.setFoilType(net.minecraft.client.renderer.item.ItemStackRenderState.FoilType.STANDARD);
     }
 }

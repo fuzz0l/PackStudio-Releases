@@ -407,7 +407,7 @@ public final class TextureScreen extends net.minecraft.client.gui.screens.Screen
         pigments=new int[]{switch(cat){case 0->0xffd8d8e0;case 3->0xfff2cf4a;case 5->0xffe53935;case 2->0xffcb69fc;case 9->0xff000000|Variant.potions[sub];default->0xffa45bf0;},0xff856643,0xff39303b};
         if(skin!=null){selected=skin.name();pigments=skin.pigments();alpha=skin.alpha();}
     }
-    private void commit(boolean clear){
+    void commit(boolean clear){
         boolean group=applyGroup&&(cat==5||cat==9);
         Skin choice=current();
         var changes=new ArrayList<Skin>();
@@ -420,10 +420,8 @@ public final class TextureScreen extends net.minecraft.client.gui.screens.Screen
         saveNavState();
         if(!clear&&flags[0]){
             sound="apply";
-            minecraft.gui.setScreen(new ApplyScreen(previous,optionTitle(selected),()->{
-                for(Skin item:changes)drafts.remove(item.key());
-                return LiveTextures.apply(changes,false);
-            }));
+            boolean applied=LiveTextures.apply(changes,false);
+            minecraft.gui.setScreen(new ApplyScreen(previous,optionTitle(selected),()->applied));
             return;
         }
         boolean saved=LiveTextures.apply(changes,clear);

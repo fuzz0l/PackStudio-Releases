@@ -39,14 +39,15 @@ final class Updates {
             version=mod.getMetadata().getVersion().getFriendlyString();
             Properties cfg=new Properties();
             try(var in=Updates.class.getResourceAsStream("/packstudio-release.properties")){cfg.load(in);}
-            packHash=cfg.getProperty("pack");
+            // 1.1.4 verifies the shared archive before replacing its JAR.
+            packHash=cfg.getProperty("portPack");
             key=cfg.getProperty("key");
             base=System.getProperty("packstudio.testFeed",cfg.getProperty("feed")).strip().replaceAll("/+$","");
             prepared=resources(packHash,version);
             System.out.println("[Re-PackStudio] Resource archive verified before window creation");
         }catch(Exception e){
             System.err.println("[PackStudio] Resources: "+e);
-            problem="Нет ресурсов. Проверьте сеть или архив packstudio/textures.zip";
+            problem="Нет ресурсов. Проверьте сеть или архив packstudio/textures-26.3.zip";
         }finally{boot=false;}
     }
     private static boolean boot=true;
@@ -85,7 +86,7 @@ final class Updates {
     private static void download(String name,Path dest,String hash,long limit,String release)throws IOException{
         Path temp=Files.createTempFile(dir,"download-",".part");
         try{
-            transfer=name.equals("textures.zip")?"Ресурсы":"Re-PackStudio";progress=-1;
+            transfer=name.equals("textures-26.3.zip")?"Ресурсы":"Re-PackStudio";progress=-1;
             var pipe=badge();
             try{
             try(var in=request(name,release);var out=Files.newOutputStream(temp)){
@@ -107,12 +108,12 @@ final class Updates {
         }finally{Files.deleteIfExists(temp);}
     }
     private static Path resources(String hash,String release)throws IOException{
-        Path cached=dir.resolve(hash+".zip"),manual=dir.resolve("textures.zip");
+        Path cached=dir.resolve(hash+".zip"),manual=dir.resolve("textures-26.3.zip");
         for(Path p:List.of(cached,manual))if(Files.isRegularFile(p)&&Install.hash(p).equals(hash)){
             if(p.equals(manual))Files.move(p,cached,StandardCopyOption.REPLACE_EXISTING);
             return cached;
         }
-        download("textures.zip",cached,hash,768L<<20,release);
+        download("textures-26.3.zip",cached,hash,768L<<20,release);
         return cached;
     }
     static Properties verify(String message,String publicKey,String current)throws Exception{
@@ -126,7 +127,7 @@ final class Updates {
         Properties p=new Properties();
         p.load(new ByteArrayInputStream(body));
         if(!"26.3".equals(p.getProperty("minecraft")))return null;
-        for(String k:List.of("pack","jar"))if(!p.getProperty(k,"").matches("[a-f0-9]{64}"))throw new IOException("Bad hash");
+        for(String k:List.of("pack","portPack","jar"))if(!p.getProperty(k,"").matches("[a-f0-9]{64}"))throw new IOException("Bad hash");
         String next=p.getProperty("version");
         if(!next.matches("[0-9]+[.][0-9]+[.][0-9]+[+]26[.]3"))throw new IOException("Bad version");
         return SemanticVersion.parse(next).compareTo(SemanticVersion.parse(current))>0?p:null;
@@ -151,7 +152,7 @@ final class Updates {
         try(var z=new ZipFile(next.toFile())){
             var cfg=new Properties();
             try(var in=z.getInputStream(z.getEntry("packstudio-release.properties"))){cfg.load(in);}
-            if(!release.getProperty("pack").equals(cfg.getProperty("pack"))||!key.equals(cfg.getProperty("key")))
+            if(!release.getProperty("portPack").equals(cfg.getProperty("portPack"))||!key.equals(cfg.getProperty("key")))
                 throw new IOException("Release metadata mismatch");
             try(var in=z.getInputStream(z.getEntry("fabric.mod.json"))){
                 String json=new String(in.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8).replaceAll("\\s+","");
@@ -159,7 +160,7 @@ final class Updates {
                     !json.contains("\"id\":\"localtexturestudio\""))throw new IOException("Wrong mod");
             }
         }
-        resources(release.getProperty("pack"),release.getProperty("version"));
+        resources(release.getProperty("portPack"),release.getProperty("version"));
         String cls=Install.class.getName();
         String path=cls.replace('.','/')+".class";
         Files.createDirectories(work.resolve(path).getParent());

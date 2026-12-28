@@ -11,29 +11,31 @@ class SignPorts {
         return HexFormat.of().formatHex(md.digest());
     }
     public static void main(String[] args)throws Exception{
-        var dst=Files.createDirectories(Path.of("build/ports114"));
+        var dst=Files.createDirectories(Path.of("build/ports115"));
         var kp=Path.of(System.getProperty("user.home"),".packstudio-release");
         var key=KeyFactory.getInstance("Ed25519");
         var signer=Signature.getInstance("Ed25519");
         var pub=kp.resolve("public.der");
         if(!hash(pub).equalsIgnoreCase(Files.readString(Path.of("publisher.sha256")).strip()))throw new IOException("Publisher mismatch");
-        var pack=hash(Path.of("build/distribution/textures.zip"));
         for(String v:args){
-            String ver="1.1.4+"+v;
+            var legacy=hash(Path.of("build/distribution/textures.zip"));
+            var pack=hash(dst.resolve("textures-"+v+".zip"));
+            String ver="1.15.0+"+v;
             Path built=Path.of("ports",v,"build/libs/Re-PackStudio-"+ver+".jar");
             Path jar=dst.resolve("PackStudio-"+v+".jar");
             try(var z=new ZipFile(built.toFile())){
                 Properties cfg=new Properties();
                 cfg.load(z.getInputStream(z.getEntry("packstudio-release.properties")));
                 String json=new String(z.getInputStream(z.getEntry("fabric.mod.json")).readAllBytes());
-                if(!json.contains(ver)||!pack.equals(cfg.getProperty("pack"))||!cfg.getProperty("key").equals(Base64.getEncoder().encodeToString(Files.readAllBytes(pub))))throw new IOException("Invalid "+v);
+                if(!json.contains(ver)||!pack.equals(cfg.getProperty("portPack"))||!legacy.equals(cfg.getProperty("pack"))||!cfg.getProperty("key").equals(Base64.getEncoder().encodeToString(Files.readAllBytes(pub))))throw new IOException("Invalid "+v);
             }
             Files.copy(built,jar,StandardCopyOption.REPLACE_EXISTING);
             Properties manifest=new Properties();
             manifest.setProperty("version",ver);
             manifest.setProperty("minecraft",v);
             manifest.setProperty("jar",hash(jar));
-            manifest.setProperty("pack",pack);
+            manifest.setProperty("pack",legacy);
+            manifest.setProperty("portPack",pack);
             manifest.setProperty("notes","Re-PackStudio для Minecraft "+v+". "+Files.readString(Path.of("changes.txt")).strip());
             var out=new ByteArrayOutputStream();
             manifest.store(out,null);
