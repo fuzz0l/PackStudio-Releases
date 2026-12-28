@@ -1,0 +1,42 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version '1.19.6'
+    id 'maven-publish'
+}
+version = '1.1.4+26.2'
+group = 'local.textures'
+base { archivesName = 'Re-PackStudio' }
+repositories { mavenCentral() }
+dependencies {
+    minecraft 'com.mojang:minecraft:26.2'
+    implementation 'net.fabricmc:fabric-loader:0.20.1'
+    implementation 'net.fabricmc.fabric-api:fabric-api:0.161.2+26.2'
+}
+
+sourceSets.main.java.setSrcDirs(['src'])
+sourceSets.main.resources.setSrcDirs(['resources'])
+processResources {
+    doFirst {
+        if (!file('../../build/bundle-info/packstudio-release.properties').exists()) throw new GradleException('Build the root project first.')
+    }
+    from('../../build/resources/main'){
+        exclude 'fabric.mod.json','localtexturestudio.mixins.json','resourcepacks/**'
+        exclude { f -> !f.directory && f.path.startsWith('assets/packstudio_cergif/') && !f.path.contains('/totem/glitchcore/') && !f.path.contains('/totem/indications/') }
+    }
+    from('../../build/bundle-info/packstudio-release.properties')
+}
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+    options.encoding='UTF-8'
+}
+runClient {
+    systemProperty 'packstudio.preview','true'
+    systemProperty 'packstudio.testFeed',project.findProperty('feedTest') ?: ''
+    doFirst {
+        if (!project.hasProperty('feedTest')) copy {
+            from '../../build/distribution/textures.zip'
+            into 'run/packstudio'
+        }
+    }
+    args '--width','1320','--height','810'
+}
+runClient { systemProperty 'packstudio.portTest',project.hasProperty('portTest') }

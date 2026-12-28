@@ -19,7 +19,19 @@ final class Updates {
     private static volatile boolean ready;
     private static volatile String problem;
     private static boolean shown;
+    private static volatile Path prepared;
     static Path start(ModContainer mod){
+        if(!baseIsEmpty())CompletableFuture.runAsync(Updates::check);
+        ClientTickEvents.END_CLIENT_TICK.register(client->{
+            if(!shown && (offer!=null||problem!=null)&&client.field_1755 instanceof class_442&&client.method_18506()==null){
+                shown=true; LiveTextures.loadState();
+                client.method_1507(new Notice(client.field_1755,offer));
+            }
+        });
+        return prepared;
+    }
+    private static boolean baseIsEmpty(){return base==null||base.isBlank();}
+    static void prepare(ModContainer mod){
         try{
             var loader=FabricLoader.getInstance();
             dir=Files.createDirectories(loader.getGameDir().resolve("packstudio"));
@@ -30,30 +42,22 @@ final class Updates {
             packHash=cfg.getProperty("pack");
             key=cfg.getProperty("key");
             base=System.getProperty("packstudio.testFeed",cfg.getProperty("feed")).strip().replaceAll("/+$","");
-            if(!base.isBlank())CompletableFuture.runAsync(Updates::check);
-            try{return resources(packHash,version);}finally{boot=false;}
+            prepared=resources(packHash,version);
+            System.out.println("[Re-PackStudio] Resource archive verified before window creation");
         }catch(Exception e){
             System.err.println("[PackStudio] Resources: "+e);
             problem="Нет ресурсов. Проверьте сеть или архив packstudio/textures.zip";
-            return null;
-        }finally{
-            ClientTickEvents.END_CLIENT_TICK.register(client->{
-                if(!shown && (offer!=null||problem!=null)&&client.field_1755 instanceof class_442&&client.method_18506()==null){
-                    shown=true; LiveTextures.loadState();
-                    client.method_1507(new Notice(client.field_1755,offer));
-                }
-            });
-        }
+        }finally{boot=false;}
     }
     private static boolean boot=true;
     private static volatile String transfer;
     private static volatile int progress;
     private static OutputStream badge(){
-        if(boot&&Files.isRegularFile(target)){
+        if(boot){
             try{
                 String exe=File.separatorChar=='\\'?"javaw.exe":"java";
                 return new ProcessBuilder(Path.of(System.getProperty("java.home"),"bin",exe).toString(),
-                    "-Djava.awt.headless=false","-cp",target.toString(),"local.textures.DownloadBadge",
+                    "-Djava.awt.headless=false","-cp",Files.isRegularFile(target)?target.toString():System.getProperty("java.class.path"),"local.textures.DownloadBadge",
                     FabricLoader.getInstance().getConfigDir().resolve("packstudio-state.properties").toString())
                     .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start().getOutputStream();
             }catch(IOException ignored){}

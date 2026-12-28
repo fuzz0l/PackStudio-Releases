@@ -1,0 +1,1 @@
+{"required": true, "package": "local.textures.mixin", "compatibilityLevel": "JAVA_25", "client": ["AnimationMixin", "AtlasMixin", "CubeMapMixin", "EntityRendererGlowMixin", "EquipmentMixin", "FluidMixin", "FontMixin", "GrassMixin", "HudMixin", "ItemResolverMixin", "SkyRendererMixin", "SoundMixin", "StateAccess", "ThrownTridentRendererMixin"], "injectors": {"defaultRequire": 1}}
